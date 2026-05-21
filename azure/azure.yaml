@@ -1,0 +1,18 @@
+name: clinicasalut-csih2
+metadata:
+  template: clinicasalut-csih2@0.0.1
+
+services:
+  api:
+    project: ../api
+    language: py
+    host: containerapp
+  worker:
+    project: ../worker
+    language: py
+    host: containerapp
+
+infra:
+  provider: bicep
+  path: .
+  module: main

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Cita #{{ cita.id }} · ClinicaSalut{% endblock %}
+{% block body_class %}page-doctor-view{% endblock %}
+
+{% block nav %}
+<a href="/dashboard" class="nav-link">← Tornar al tauler</a>
+{% endblock %}
+
+{% block content %}
+<div class="doctor-view-header">
+  <h1>Cita #{{ cita.id }}</h1>
+  <span class="badge badge-{{ cita.estat.value.replace('·','').replace(' ','') }} badge-lg">{{ cita.estat.value | capitalize }}</span>
+</div>
+
+<div class="doctor-view-grid">
+  <!-- Appointment Info -->
+  <div class="card info-card">
+    <h2>Informació de la cita</h2>
+    <dl class="info-list">
+      <dt>Pacient</dt>
+      <dd>{% if cita.pacient %}{{ cita.pacient.nom }} {{ cita.pacient.cognom }}{% else %}—{% endif %}</dd>
+      {% if cita.pacient %}
+      <dt>Email</dt>
+      <dd>{{ cita.pacient.email }}</dd>
+      <dt>Telèfon</dt>
+      <dd>{{ cita.pacient.telefon or '—' }}</dd>
+      {% endif %}
+      <dt>Metge/essa</dt>
+      <dd>{% if cita.metge %}Dr/a {{ cita.metge.nom }} {{ cita.metge.cognom }} · {{ cita.metge.especialitat }}{% else %}—{% endif %}</dd>
+      <dt>Data i hora</dt>
+      <dd>{{ cita.data_hora.strftime('%A, %d de %B de %Y a les %H:%M') }}</dd>
+      <dt>Durada</dt>
+      <dd>{{ cita.durada_minuts }} minuts</dd>
+      <dt>Motiu</dt>
+      <dd>{{ cita.motiu or '—' }}</dd>
+      <dt>Contacte preferit</dt>
+      <dd>{{ cita.preferencia_contacte.value | capitalize }}</dd>
+      <dt>Recordatori email</dt>
+      <dd>{% if cita.recordatori_email_enviat %}<span class="text-success">Enviat</span>{% else %}<span class="text-muted">Pendent</span>{% endif %}</dd>
+      <dt>Recordatori Telegram</dt>
+      <dd>{% if cita.recordatori_telegram_enviat %}<span class="text-success">Enviat</span>{% else %}<span class="text-muted">Pendent</span>{% endif %}</dd>
+    </dl>
+
+    <div class="status-actions">
+      <h3>Canviar estat</h3>
+      <div class="status-btn-group">
+        <button class="btn btn-sm btn-outline" onclick="updateEstat('confirmada')">Confirmar</button>
+        <button class="btn btn-sm btn-outline" onclick="updateEstat('completada')">Completar</button>
+        <button class="btn btn-sm btn-danger" onclick="updateEstat('cancel·lada')">Cancel·lar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chatbot Summary -->
+  <div class="card summary-card">
+    <h2>Resum del chatbot</h2>
+    {% if summary %}
+    <div class="summary-content">
+      <div class="summary-field">
+        <span class="summary-label">Motiu principal</span>
+        <p class="summary-value">{{ summary.motiu_principal }}</p>
+      </div>
+      <div class="summary-field">
+        <span class="summary-label">Durada dels símptomes</span>
+        <p class="summary-value">{{ summary.durada }}</p>
+      </div>
+      <div class="summary-field">
+        <span class="summary-label">Severitat</span>
+        <div class="severity-bar-wrapper">
+          {% set sev_str = summary.severitat | string %}
+          {% set sev = sev_str.split('/')[0] | int(default=5) %}
+          <div class="severity-bar">
+            <div class="severity-fill sev-{{ sev }}" style="width: {{ (sev / 10 * 100) | int }}%"></div>
+          </div>
+          <span class="severity-label">{{ summary.severitat }}</span>
+        </div>
+      </div>
+      {% if summary.simptomes_associats %}
+      <div class="summary-field">
+        <span class="summary-label">Símptomes associats</span>
+        <div class="tags">
+          {% for s in summary.simptomes_associats %}
+          <span class="tag">{{ s }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if summary.notes_adicionals %}
+      <div class="summary-field">
+        <span class="summary-label">Notes addicionals</span>
+        <p class="summary-value">{{ summary.notes_adicionals }}</p>
+      </div>
+      {% endif %}
+      <div class="summary-field resum-metge-field">
+        <span class="summary-label">Resum per al metge</span>
+        <div class="resum-box">{{ summary.resum_per_metge }}</div>
+      </div>
+    </div>
+
+    <div class="summary-actions">
+      <button class="btn btn-outline btn-sm" onclick="copySummary()">Copiar resum</button>
+      <button class="btn btn-outline btn-sm" onclick="window.print()">Imprimir / PDF</button>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>El pacient encara no ha completat el qüestionari de símptomes.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function updateEstat(estat) {
+  const r = await fetch('/api/cites/{{ cita.id }}', {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({estat})
+  });
+  if (r.ok) location.reload();
+  else alert('Error actualitzant l\'estat');
+}
+
+function copySummary() {
+  const text = document.querySelector('.resum-box')?.textContent || '';
+  navigator.clipboard.writeText(text).then(() => alert('Resum copiat!'));
+}
+</script>
+{% endblock %}

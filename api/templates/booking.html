@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block title %}Reservar cita · ClinicaSalut{% endblock %}
+{% block body_class %}page-booking{% endblock %}
+
+{% block content %}
+<div class="booking-hero">
+  <h1 class="hero-title" id="hero-title">Reserva la teva cita</h1>
+  <p class="hero-subtitle" id="hero-sub">Ompliu el formulari per demanar hora amb el vostre metge.</p>
+</div>
+
+<div class="booking-container">
+  <div class="card booking-card" id="booking-card">
+    <h2 class="card-title" id="form-title">Nova cita</h2>
+
+    <form id="booking-form" class="booking-form">
+      <div class="form-section">
+        <h3 class="section-label" id="section-patient">Pacient</h3>
+        <div class="field-group">
+          <label for="pacient_mode_id" id="label-existing">Pacient existent</label>
+          <label for="pacient_mode_new" id="label-new-patient">Nou pacient</label>
+        </div>
+        <div class="radio-toggle">
+          <label class="radio-option">
+            <input type="radio" name="pacient_mode" value="existing" checked onchange="togglePatientMode('existing')" />
+            <span id="lbl-existing">Existent</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="pacient_mode" value="new" onchange="togglePatientMode('new')" />
+            <span id="lbl-new">Nou pacient</span>
+          </label>
+        </div>
+
+        <div id="existing-patient-fields">
+          <select name="pacient_id" id="pacient_id" class="form-select">
+            <option value="" id="opt-select-patient">-- Seleccioneu un pacient --</option>
+            {% for p in pacients %}
+            <option value="{{ p.id }}">{{ p.cognom }}, {{ p.nom }} — {{ p.email }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div id="new-patient-fields" style="display:none">
+          <div class="field-row">
+            <div class="field">
+              <label id="label-nom">Nom</label>
+              <input type="text" name="nom" class="form-input" placeholder="Pau" />
+            </div>
+            <div class="field">
+              <label id="label-cognom">Cognom</label>
+              <input type="text" name="cognom" class="form-input" placeholder="Casals" />
+            </div>
+          </div>
+          <div class="field">
+            <label id="label-email">Correu electrònic</label>
+            <input type="email" name="email" class="form-input" placeholder="pau@example.cat" />
+          </div>
+          <div class="field">
+            <label id="label-phone">Telèfon</label>
+            <input type="text" name="telefon" class="form-input" placeholder="600 000 000" />
+          </div>
+          <div class="field">
+            <label id="label-telegram">Usuari Telegram (opcional)</label>
+            <input type="text" name="telegram_username" class="form-input" placeholder="@nomUsuari" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3 class="section-label" id="section-appointment">Cita</h3>
+        <div class="field">
+          <label id="label-metge">Metge / Metgessa</label>
+          <select name="metge_id" id="metge_id" class="form-select">
+            <option value="" id="opt-select-doctor">-- Seleccioneu un metge --</option>
+            {% for m in metges %}
+            <option value="{{ m.id }}">Dr/a {{ m.cognom }}, {{ m.nom }} · {{ m.especialitat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label id="label-data">Data i hora</label>
+          <input type="datetime-local" name="data_hora" id="data_hora" class="form-input" required />
+        </div>
+        <div class="field">
+          <label id="label-motiu">Motiu de la visita</label>
+          <textarea name="motiu" class="form-textarea" rows="3" id="motiu-input" placeholder="Descriviu breument el motiu de la visita..."></textarea>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3 class="section-label" id="section-contact">Preferència de contacte</h3>
+        <div class="contact-toggle">
+          <label class="radio-option">
+            <input type="radio" name="preferencia_contacte" value="email" checked />
+            <span>Email</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="preferencia_contacte" value="telegram" />
+            <span>Telegram</span>
+          </label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" id="submit-btn">
+        <span id="btn-text">Demanar cita</span>
+      </button>
+    </form>
+  </div>
+
+  <div class="card success-card" id="success-card" style="display:none">
+    <div class="success-icon">✓</div>
+    <h2 id="success-title">Cita reservada!</h2>
+    <p id="success-msg">La vostra cita ha estat registrada correctament.</p>
+    <div id="cita-details" class="cita-details"></div>
+    <button class="btn btn-outline" onclick="bookAnother()" id="btn-another">Demanar una altra cita</button>
+  </div>
+</div>
+
+<!-- Chatbot widget -->
+<div id="chatbot-widget" class="chatbot-widget" style="display:none">
+  <div class="chatbot-header" onclick="toggleChatbot()">
+    <span class="chatbot-icon">💬</span>
+    <span id="chatbot-header-text">Descriu els teus símptomes al metge</span>
+    <span class="chatbot-toggle-icon" id="chatbot-toggle-icon">▲</span>
+  </div>
+  <div class="chatbot-body" id="chatbot-body">
+    <div class="chatbot-messages" id="chatbot-messages"></div>
+    <div class="chatbot-typing" id="chatbot-typing" style="display:none">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="chatbot-input-area" id="chatbot-input-area">
+      <textarea id="chatbot-input" class="chatbot-textarea" rows="2"></textarea>
+      <button class="btn btn-primary btn-sm" id="chatbot-send" onclick="sendMessage()">
+        <span id="send-btn-text">Enviar</span>
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const LABELS = {
+  ca: {
+    heroTitle: "Reserva la teva cita",
+    heroSub: "Ompliu el formulari per demanar hora amb el vostre metge.",
+    formTitle: "Nova cita",
+    sectionPatient: "Pacient",
+    lblExisting: "Existent",
+    lblNew: "Nou pacient",
+    optSelectPatient: "-- Seleccioneu un pacient --",
+    sectionAppt: "Cita",
+    labelMetge: "Metge / Metgessa",
+    optSelectDoctor: "-- Seleccioneu un metge --",
+    labelData: "Data i hora",
+    labelMotiu: "Motiu de la visita",
+    motivuPlaceholder: "Descriviu breument el motiu de la visita...",
+    sectionContact: "Preferència de contacte",
+    btnText: "Demanar cita",
+    successTitle: "Cita reservada!",
+    successMsg: "La vostra cita ha estat registrada correctament.",
+    btnAnother: "Demanar una altra cita",
+    chatbotHeader: "Descriu els teus símptomes al metge",
+    sendBtn: "Enviar",
+    chatbotDone: "Gràcies! El metge ha rebut el teu resum.",
+    chatbotWelcome: "Hola! Sóc l'assistent virtual de ClinicaSalut. Pots descriure'm els teus símptomes perquè el metge pugui preparar la visita."
+  },
+  es: {
+    heroTitle: "Reserva tu cita",
+    heroSub: "Rellena el formulario para pedir hora con tu médico.",
+    formTitle: "Nueva cita",
+    sectionPatient: "Paciente",
+    lblExisting: "Existente",
+    lblNew: "Nuevo paciente",
+    optSelectPatient: "-- Selecciona un paciente --",
+    sectionAppt: "Cita",
+    labelMetge: "Médico / Médica",
+    optSelectDoctor: "-- Selecciona un médico --",
+    labelData: "Fecha y hora",
+    labelMotiu: "Motivo de la visita",
+    motivuPlaceholder: "Describe brevemente el motivo de la visita...",
+    sectionContact: "Preferencia de contacto",
+    btnText: "Pedir cita",
+    successTitle: "¡Cita reservada!",
+    successMsg: "Tu cita ha sido registrada correctamente.",
+    btnAnother: "Pedir otra cita",
+    chatbotHeader: "Describe tus síntomas al médico",
+    sendBtn: "Enviar",
+    chatbotDone: "¡Gracias! El médico ha recibido tu resumen.",
+    chatbotWelcome: "¡Hola! Soy el asistente virtual de ClinicaSalut. Puedes describirme tus síntomas para que el médico pueda preparar la visita."
+  }
+};
+
+function applyLabels(lang) {
+  const L = LABELS[lang] || LABELS.ca;
+  document.getElementById('hero-title').textContent = L.heroTitle;
+  document.getElementById('hero-sub').textContent = L.heroSub;
+  document.getElementById('form-title').textContent = L.formTitle;
+  document.getElementById('section-patient').textContent = L.sectionPatient;
+  document.getElementById('lbl-existing').textContent = L.lblExisting;
+  document.getElementById('lbl-new').textContent = L.lblNew;
+  document.getElementById('opt-select-patient').textContent = L.optSelectPatient;
+  document.getElementById('section-appointment').textContent = L.sectionAppt;
+  document.getElementById('label-metge').textContent = L.labelMetge;
+  document.getElementById('opt-select-doctor').textContent = L.optSelectDoctor;
+  document.getElementById('label-data').textContent = L.labelData;
+  document.getElementById('label-motiu').textContent = L.labelMotiu;
+  document.getElementById('motiu-input').placeholder = L.motivuPlaceholder;
+  document.getElementById('section-contact').textContent = L.sectionContact;
+  document.getElementById('btn-text').textContent = L.btnText;
+  document.getElementById('success-title').textContent = L.successTitle;
+  document.getElementById('success-msg').textContent = L.successMsg;
+  document.getElementById('btn-another').textContent = L.btnAnother;
+  document.getElementById('chatbot-header-text').textContent = L.chatbotHeader;
+  document.getElementById('send-btn-text').textContent = L.sendBtn;
+}
+
+window.onLangChange = function(lang) {
+  applyLabels(lang);
+  if (window.currentCitaId) {
+    resetChatbot(lang);
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => applyLabels(window.CSIH_LANG));
+
+function togglePatientMode(mode) {
+  document.getElementById('existing-patient-fields').style.display = mode === 'existing' ? '' : 'none';
+  document.getElementById('new-patient-fields').style.display = mode === 'new' ? '' : 'none';
+}
+
+document.getElementById('booking-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const mode = form.querySelector('[name=pacient_mode]:checked').value;
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+
+  try {
+    let pacientId;
+    if (mode === 'new') {
+      const newPacient = await fetch('/api/pacients', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          nom: form.nom.value,
+          cognom: form.cognom.value,
+          email: form.email.value,
+          telefon: form.telefon?.value || null,
+          telegram_username: form.telegram_username?.value || null,
+          language_preference: window.CSIH_LANG,
+        })
+      });
+      if (!newPacient.ok) throw new Error('Error creant pacient');
+      const p = await newPacient.json();
+      pacientId = p.id;
+    } else {
+      pacientId = parseInt(form.pacient_id.value);
+    }
+
+    const citaResp = await fetch('/api/cites', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        pacient_id: pacientId,
+        metge_id: parseInt(form.metge_id.value),
+        data_hora: form.data_hora.value,
+        motiu: form.motiu.value || null,
+        preferencia_contacte: form.preferencia_contacte.value,
+      })
+    });
+    if (!citaResp.ok) throw new Error('Error creant cita');
+    const cita = await citaResp.json();
+
+    window.currentCitaId = cita.id;
+    showSuccess(cita);
+    showChatbot();
+  } catch (err) {
+    alert('Error: ' + err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function showSuccess(cita) {
+  document.getElementById('booking-card').style.display = 'none';
+  const card = document.getElementById('success-card');
+  card.style.display = '';
+  const dt = new Date(cita.data_hora);
+  document.getElementById('cita-details').innerHTML = `
+    <div class="detail-row"><span>Data:</span> <strong>${dt.toLocaleString('ca-ES')}</strong></div>
+    <div class="detail-row"><span>Referència:</span> <strong>#${cita.id}</strong></div>
+  `;
+}
+
+function bookAnother() {
+  document.getElementById('success-card').style.display = 'none';
+  document.getElementById('booking-card').style.display = '';
+  document.getElementById('chatbot-widget').style.display = 'none';
+  window.currentCitaId = null;
+}
+</script>
+<script src="/static/chatbot.js"></script>
+{% endblock %}

@@ -1,0 +1,102 @@
+{
+  "id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+  "name": "Telegram Link Code",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "id": "telegram-trigger-node",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "1",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.message.text }}",
+              "operation": "startsWith",
+              "value2": "/start "
+            }
+          ]
+        }
+      },
+      "id": "if-node",
+      "name": "Has Code",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:5000/api/telegram/confirm",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "code", "value": "={{ $json.message.text.split(' ')[1] }}" },
+            { "name": "chat_id", "value": "={{ $json.message.chat.id.toString() }}" },
+            { "name": "username", "value": "={{ $json.message.from.username }}" }
+          ]
+        }
+      },
+      "id": "http-confirm-node",
+      "name": "Confirm Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [720, 220]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "✅ El teu compte de Telegram ha estat vinculat correctament a ClinicaSalut. Rebràs els recordatoris de les teves cites per aquí.",
+        "additionalFields": {}
+      },
+      "id": "telegram-confirm-msg",
+      "name": "Send Confirmation",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [960, 220],
+      "credentials": {
+        "telegramApi": {
+          "id": "1",
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [{ "node": "Has Code", "type": "main", "index": 0 }]
+      ]
+    },
+    "Has Code": {
+      "main": [
+        [{ "node": "Confirm Link", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Confirm Link": {
+      "main": [
+        [{ "node": "Send Confirmation", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

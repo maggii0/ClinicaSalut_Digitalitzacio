@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · ClinicaSalut{% endblock %}
+{% block body_class %}page-dashboard{% endblock %}
+
+{% block nav %}
+<a href="/booking" class="nav-link">Portal Pacients</a>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+  <h1>Tauler de control</h1>
+  <p class="dashboard-subtitle">Resum de cites i estadístiques del sistema</p>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card kpi-total">
+    <div class="kpi-value">{{ stats.total }}</div>
+    <div class="kpi-label">Total cites</div>
+  </div>
+  <div class="kpi-card kpi-confirmada">
+    <div class="kpi-value">{{ stats.confirmada }}</div>
+    <div class="kpi-label">Confirmades</div>
+  </div>
+  <div class="kpi-card kpi-pendent">
+    <div class="kpi-value">{{ stats.pendent }}</div>
+    <div class="kpi-label">Pendents</div>
+  </div>
+  <div class="kpi-card kpi-cancellada">
+    <div class="kpi-value">{{ stats.cancellada }}</div>
+    <div class="kpi-label">Cancel·lades</div>
+  </div>
+  <div class="kpi-card kpi-completada">
+    <div class="kpi-value">{{ stats.completada }}</div>
+    <div class="kpi-label">Completades</div>
+  </div>
+  <div class="kpi-card kpi-reminder">
+    <div class="kpi-value">{{ stats.email_enviats }}</div>
+    <div class="kpi-label">Recordatoris email</div>
+  </div>
+</div>
+
+<div class="table-section card">
+  <div class="table-toolbar">
+    <h2>Cites</h2>
+    <div class="filters">
+      <input type="text" id="filter-text" class="form-input" placeholder="Cercar..." oninput="filterTable()" />
+      <select id="filter-estat" class="form-select" onchange="filterTable()">
+        <option value="">Tots els estats</option>
+        <option value="pendent">Pendent</option>
+        <option value="confirmada">Confirmada</option>
+        <option value="cancellada">Cancel·lada</option>
+        <option value="completada">Completada</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="data-table" id="cites-table">
+      <thead>
+        <tr>
+          <th onclick="sortTable(0)">#</th>
+          <th onclick="sortTable(1)">Pacient</th>
+          <th onclick="sortTable(2)">Metge</th>
+          <th onclick="sortTable(3)">Data i hora</th>
+          <th>Estat</th>
+          <th>Chatbot</th>
+          <th>Accions</th>
+        </tr>
+      </thead>
+      <tbody id="cites-tbody">
+        {% for c in cites %}
+        <tr data-estat="{{ c.estat.value }}">
+          <td>{{ c.id }}</td>
+          <td>
+            {% if c.pacient %}{{ c.pacient.cognom }}, {{ c.pacient.nom }}{% else %}—{% endif %}
+          </td>
+          <td>
+            {% if c.metge %}Dr/a {{ c.metge.cognom }}{% else %}—{% endif %}
+          </td>
+          <td data-ts="{{ c.data_hora.isoformat() }}">
+            {{ c.data_hora.strftime('%d/%m/%Y %H:%M') }}
+          </td>
+          <td>
+            <span class="badge badge-{{ c.estat.value.replace('·', '').replace(' ', '') }}">
+              {{ c.estat.value | capitalize }}
+            </span>
+          </td>
+          <td>
+            {% if c.chatbot_summary %}
+            <span class="badge badge-summary">✓ Resum</span>
+            {% else %}
+            <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="/dashboard/cita/{{ c.id }}" class="btn btn-sm btn-outline">Veure</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterTable() {
+  const text = document.getElementById('filter-text').value.toLowerCase();
+  const estat = document.getElementById('filter-estat').value;
+  document.querySelectorAll('#cites-tbody tr').forEach(row => {
+    const rowText = row.textContent.toLowerCase();
+    const rowEstat = row.dataset.estat;
+    const matchText = !text || rowText.includes(text);
+    const matchEstat = !estat || rowEstat === estat;
+    row.style.display = matchText && matchEstat ? '' : 'none';
+  });
+}
+
+let sortDir = {};
+function sortTable(col) {
+  const tbody = document.getElementById('cites-tbody');
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  sortDir[col] = !sortDir[col];
+  rows.sort((a, b) => {
+    const aVal = a.cells[col]?.dataset?.ts || a.cells[col]?.textContent || '';
+    const bVal = b.cells[col]?.dataset?.ts || b.cells[col]?.textContent || '';
+    return sortDir[col] ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+  });
+  rows.forEach(r => tbody.appendChild(r));
+}
+</script>
+{% endblock %}

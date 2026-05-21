@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="{{ lang | default('ca') }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}ClinicaSalut{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <span class="logo-mark">CS</span>
+        <span class="logo-text">ClinicaSalut</span>
+      </a>
+      <nav class="header-nav">
+        {% block nav %}{% endblock %}
+        <div class="lang-toggle">
+          <button class="lang-btn {% if (lang | default('ca')) == 'ca' %}active{% endif %}" onclick="setLang('ca')">CA</button>
+          <button class="lang-btn {% if (lang | default('ca')) == 'es' %}active{% endif %}" onclick="setLang('es')">ES</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2026 ClinicaSalut · <span id="footer-lang-ca">Tots els drets reservats</span><span id="footer-lang-es" style="display:none">Todos los derechos reservados</span></p>
+  </footer>
+
+  <script>
+    function setLang(lang) {
+      document.cookie = 'lang=' + lang + ';path=/;max-age=31536000';
+      window.CSIH_LANG = lang;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      document.querySelector('.lang-btn[onclick="setLang(\'' + lang + '\')"]').classList.add('active');
+      document.getElementById('footer-lang-ca').style.display = lang === 'ca' ? '' : 'none';
+      document.getElementById('footer-lang-es').style.display = lang === 'es' ? '' : 'none';
+      if (typeof onLangChange === 'function') onLangChange(lang);
+    }
+    window.CSIH_LANG = document.cookie.match(/lang=([^;]+)/)?.[1] || 'ca';
+    document.addEventListener('DOMContentLoaded', () => setLang(window.CSIH_LANG));
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
